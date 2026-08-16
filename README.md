@@ -1,113 +1,124 @@
-# Pro Calculator + Voice AI (Hackathon Ready)
+# pro_calculator-backend
+> Small demo/hackathon voice layer for a web calculator: a static frontend talks to a local Python/FastAPI voice service that performs speech recognition, intent classification and expression normalization.
 
-This project adds a voice-controlled layer to the Pro Calculator web app.
+## Overview
+A client-server demo that adds microphone-driven voice control to a calculator web UI. Static frontend files (index.html, script.js, styles.css) communicate with a local FastAPI voice backend (voice_service.py). The backend transcribes audio, maps speech to intents (expression, calculate, clear, backspace, stop, noop), normalizes spoken math into calculator expressions, and supports retraining and hot-reload of the intent model.
 
-- Front-end: `index.html`, `styles.css`, `script.js`
-- Voice backend (Python/FastAPI): `voice_service.py` + `ml/` (intent detection + expression normalizer)
-- Trainer UI: `manual_trainer.py` for curating and retraining the model quickly
+## What it does
+- Captures audio from a local microphone and transcribes speech (SpeechRecognition, Google Web Speech by default).
+- Classifies intent and normalizes phrases into calculator expressions using a lightweight scikit-learn pipeline.
+- Streams recognition and intent events to the frontend using Server-Sent Events (SSE).
+- Provides a simple trainer UI and scripts to collect corrections and retrain the intent model locally.
 
-## Quick start (local demo)
+## Key capabilities
+- Voice intent detection (expression, calculate, clear, backspace, stop, noop).
+- Expression normalization from natural speech to calculator-friendly math.
+- Streaming SSE endpoint for live recognition/intent updates.
+- Manual trainer (manual_trainer.py) to collect/correct transcripts and retrain quickly.
+- Scripts to retrain (scripts/retrain_model.py) and run on Unix (scripts/run_unix.sh).
+- Config override via config.js; frontend can be hosted independently of the voice backend.
+- Backend can start without a microphone and reports microphone errors in status.
 
-1. Create env and install deps
+## Technology
+- Python 3.11+ (project targets 3.11+ in documentation).
+- FastAPI + uvicorn for the voice service.
+- SpeechRecognition (Google Web Speech API by default) and PyAudio for microphone capture.
+- scikit-learn (TfidfVectorizer + LogisticRegression) for the intent model.
+- joblib for model persistence.
+- Vanilla JS/HTML/CSS frontend.
 
-```powershell
-python -m venv .venv
-. .venv/Scripts/Activate.ps1
-pip install -r requirements.txt
-```
+Supported/required Python packages (requirements.txt):
+- fastapi==0.115.0
+- uvicorn[standard]==0.30.6
+- SpeechRecognition==3.10.4
+- PyAudio==0.2.14
+- scikit-learn==1.5.2
+- joblib==1.4.2
 
-2. Train or refresh the intent model
+## Repository structure
+Top-level items:
+- README.md (this file)
+- deploy/ (sample systemd + nginx configs referenced in docs)
+- ml/ (intent classifier, training data and saved pairs)
+  - ml/intent_classifier.py
+  - ml/data/voice_intent_dataset.json
+  - ml/data/voice_expression_pairs.json
+- requirements.txt
+- scripts/
+  - scripts/retrain_model.py
+  - scripts/run_unix.sh
+- manual_trainer.py
+- voice_service.py (FastAPI app; note: supplied excerpt appears truncated in the repository snapshot)
 
-```powershell
-python -c "from ml.intent_classifier import IntentClassifier; IntentClassifier().retrain()"
-```
+Files referenced in the docs: index.html, script.js, styles.css, manifest.webmanifest (frontend static files).
 
-3. Run the voice service
+## Getting started
+Local demo steps documented in the repository (excerpted here as provided):
 
-```powershell
-uvicorn voice_service:app --host 127.0.0.1 --port 8000
-```
+1. Create a virtual environment and install dependencies:
+   - Example (PowerShell):
+     python -m venv .venv
+     . .venv/Scripts/Activate.ps1
+     pip install -r requirements.txt
 
-4. Open the calculator (any static server is fine) and set the API base if needed
+2. Train or refresh the intent model:
+   - Example:
+     python -c "from ml.intent_classifier import IntentClassifier; IntentClassifier().retrain()"
 
-- Default is `http://127.0.0.1:8000` (in `script.js`). You can also use `config.js` (see below).
+3. Run the voice service:
+   - Example:
+     uvicorn voice_service:app --host 127.0.0.1 --port 8000
 
-## Deploying the front-end
+4. Open the calculator frontend (any static server) and point it at the backend:
+   - Default VOICE_API_BASE is http://127.0.0.1:8000 (in script.js).
+   - Alternatively add config.js to override (see Configuration below).
 
-Host the static files (`index.html`, `styles.css`, `script.js`, `manifest.webmanifest`) on any static host (Netlify, GitHub Pages, S3+CloudFront, Vercel static).
+For retraining and trainer UI:
+- Run manual_trainer.py to collect/correct examples.
+- After retraining, hot-reload the running backend with a POST to /voice/reload-model (example shown in the docs).
 
-If your voice backend runs on a different host, set the base URL used by the UI:
+If you need to inspect deployment samples, the repository includes deploy/systemd/procalc-voice.service and deploy/nginx.conf.sample referenced in the docs.
 
-- Option A: Edit `script.js` constant `VOICE_API_BASE`
-- Option B: Add `config.js` with `window.PROCALC_VOICE_API_BASE = "https://your-domain";` (see below)
+## Configuration
+- Frontend-to-backend base URL: edit the VOICE_API_BASE constant in script.js, or provide a config.js with:
+  window.PROCALC_VOICE_API_BASE = "https://your-domain";
+  and include config.js before script.js in index.html.
+- Backend endpoints documented in the repository:
+  - /voice/start
+  - /voice/stop
+  - /voice/stream (SSE)
+  - /voice/reload-model
 
-## Deploying the voice backend (machine with microphone)
+## Development and quality notes
+- There are no unit tests or CI workflows present in the repository snapshot.
+- No Dockerfile or container configuration is included.
+- The repository snapshot does not contain a prebuilt model artifact (intent_model.joblib) — the docs show retraining locally instead.
+- The provided voice_service.py appears truncated in the repository snapshot; verify the full module before relying on the routing/middleware behavior.
+- Useful places to inspect code and configuration:
+  - ml/intent_classifier.py (training, prediction, normalization logic)
+  - ml/data/ (dataset and saved transcript↔expression pairs)
+  - scripts/ (retraining and run helpers)
+  - voice_service.py (FastAPI app and SSE/control endpoints)
+  - deploy/ (sample systemd and nginx configuration)
 
-This service needs a real microphone. Options:
+If you plan to contribute, start by running the retrain command and inspecting ml/intent_classifier.py and the trainer script to understand the model and data flow.
 
-- Your laptop/mini PC near the demo booth
-- A VM/edge device with a USB mic
+## Safety and responsible use
+Relevant security and privacy considerations present in this codebase:
+- The default SpeechRecognition backend uses Google Web Speech, which sends audio to external Google servers. This is a privacy risk for demos handling sensitive audio.
+- The model is persisted with joblib (pickle-based). Loading joblib files can execute arbitrary code if the model file has been tampered with — do not load untrusted model files on production hosts.
+- Control endpoints such as /voice/reload-model are not documented as authenticated in the repository; exposing the backend publicly without access controls may allow abuse.
+- PyAudio and SpeechRecognition require native system libraries; installation and runtime failures can lead contributors to use elevated privileges or insecure workarounds.
+- The docs suggest using Nginx as a reverse proxy but do not enforce TLS; ensure transport security (TLS) and appropriate network-level protections when exposing the service.
 
-### Systemd + Nginx (Ubuntu sample)
+## Contributing
+- The repository contains scripts and a manual trainer for local iteration:
+  - retrain via python -c "from ml.intent_classifier import IntentClassifier; IntentClassifier().retrain()"
+  - use manual_trainer.py to collect/correct examples interactively.
+- To inspect runtime behavior, start the FastAPI app with uvicorn as documented and review voice_service.py and ml/intent_classifier.py to understand endpoints and model behavior.
+- The README and deploy/ directory include example systemd and nginx configuration to help reproduce a demo setup on a machine with a microphone.
 
-1) Copy files to the server and install Python 3.11+
+Note: there is no CONTRIBUTING.md or formal contribution process in the snapshot — open issues/PRs on GitHub per repository conventions if you want to propose changes.
 
-```bash
-python3 -m venv /opt/procalc/.venv
-source /opt/procalc/.venv/bin/activate
-pip install -r /opt/procalc/requirements.txt
-python -c "from ml.intent_classifier import IntentClassifier; IntentClassifier().retrain()"
-```
-
-2) Create a systemd unit (see `deploy/systemd/procalc-voice.service`)
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable procalc-voice
-sudo systemctl start procalc-voice
-```
-
-3) Put Nginx in front (see `deploy/nginx.conf.sample`) and point a DNS name (e.g., voice.yourdomain.com)
-
-4) In the front-end, set `VOICE_API_BASE` to `https://voice.yourdomain.com`
-
-## Manual trainer
-
-```powershell
-python manual_trainer.py
-```
-
-- Press "Start listening", tick or correct the expression, then "Retrain model".
-- To hot-reload the running service after retraining:
-
-```powershell
-Invoke-WebRequest -Method POST http://127.0.0.1:8000/voice/reload-model
-```
-
-## Config override (optional)
-
-Create `config.js` in the project root with:
-
-```js
-window.PROCALC_VOICE_API_BASE = "https://voice.yourdomain.com";
-```
-
-Then include it in `index.html` before `script.js`:
-
-```html
-<script src="config.js"></script>
-<script src="script.js" defer></script>
-```
-
-## Files
-
-- `voice_service.py` — FastAPI app exposing `/voice/start`, `/voice/stop`, `/voice/stream` (SSE), `/voice/reload-model`
-- `ml/intent_classifier.py` — TF-IDF + Logistic Regression intent model + expression normalizer
-- `ml/data/voice_intent_dataset.json` — bootstrapped dataset (editable)
-- `ml/data/voice_expression_pairs.json` — saved transcript↔expression pairs
-- `manual_trainer.py` — microphone-based trainer UI
-
-## Notes
-
-- This backend buffers partial phrases and triggers equals immediately when you say "is equal to". Saying "clear" flushes both the UI and backend buffer.
-- For hackathons, keep the backend running on the demo laptop and deploy the front-end publicly so judges can open it; the mic-powered backend processes your speech locally.
+## License
+No license file was present in the repository snapshot; the project does not declare a license in the provided evidence.
