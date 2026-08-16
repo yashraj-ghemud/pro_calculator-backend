@@ -1,5 +1,32 @@
-# pro_calculator-backend
-> Small demo/hackathon voice layer for a web calculator: a static frontend talks to a local Python/FastAPI voice service that performs speech recognition, intent classification and expression normalization.
+<p align="center">
+  <img src="./.github/readme-assets/blueprint.gif" alt="Animated blueprint / system visual for pro_calculator-backend" width="100%" />
+</p>
+
+<h1 align="center">pro_calculator-backend</h1>
+
+<p align="center"><strong>Small demo/hackathon voice layer for a web calculator: a static frontend talks to a local Python/FastAPI voice service that performs speech recognition, intent classification and expression normalization.</strong></p>
+
+<p align="center"><code>REPO//SIGNAL</code> · <code>BLUEPRINT / SYSTEM</code> · <code>LOOPING README EXPERIENCE</code></p>
+
+## Live signal
+
+| Lens | Readout |
+| --- | --- |
+| Portfolio lane | **BLUEPRINT / SYSTEM** |
+| Code surface | **13** tracked files observed |
+| Primary materials | **Python, JSON, Markdown, Shell** |
+| Verification | **0** test-related files observed |
+
+> A structural view of the project machinery. The animated frame above is a lightweight visual signature; the sections below remain the source of truth for implementation details.
+
+## Motion map
+
+`INGEST` → `COMPOSE` → `SHIP`
+
+Trace the repository from inputs and dependencies through its core modules to the delivered surface. Keep configuration explicit, make failure states observable, and add verification around the highest-value paths.
+
+<details open>
+<summary><strong>Open the full project dossier</strong></summary>
 
 ## Overview
 A client-server demo that adds microphone-driven voice control to a calculator web UI. Static frontend files (index.html, script.js, styles.css) communicate with a local FastAPI voice backend (voice_service.py). The backend transcribes audio, maps speech to intents (expression, calculate, clear, backspace, stop, noop), normalizes spoken math into calculator expressions, and supports retraining and hot-reload of the intent model.
@@ -122,3 +149,9 @@ Note: there is no CONTRIBUTING.md or formal contribution process in the snapshot
 
 ## License
 No license file was present in the repository snapshot; the project does not declare a license in the provided evidence.
+
+</details>
+
+---
+
+<p align="center"><sub>README motion system · visual layer by RepoSignal · implementation details remain project-specific</sub></p>
